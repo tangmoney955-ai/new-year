@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To You, 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Sarabun:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050510;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-gold: #d4af37;
+            --text-white: #f0f0f0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            font-family: 'Sarabun', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        /* Canvas Layers */
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+        #star-canvas { z-index: 0; }
+        #fireworks-canvas { z-index: 5; pointer-events: none; }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.5s ease, opacity 0.5s ease;
+            margin: 20px;
+        }
+        h1 { font-family: 'Cinzel', serif; font-size: 32px; color: var(--text-gold); margin-bottom: 10px; letter-spacing: 2px; }
+        .subtitle { font-size: 14px; color: #aaa; margin-bottom: 30px; letter-spacing: 1px; }
+        .btn-open {
+            padding: 12px 35px;
+            background: linear-gradient(45deg, #d4af37, #f3e5ab);
+            border: none;
+            border-radius: 50px;
+            color: #050510;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+            position: relative;
+            z-index: 11;
+        }
+        .message-container { display: none; text-align: left; }
+        .typing-text { font-size: 16px; line-height: 1.8; color: #e0e0e0; min-height: 150px; white-space: pre-wrap; }
+        
+        /* Photo Frame Style */
+        .photo-frame {
+            width: 100%;
+            max-width: 250px;
+            margin: 20px auto;
+            border: 3px solid var(--text-gold);
+            border-radius: 15px;
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+        }
+        .photo-frame img { width: 100%; height: auto; display: block; }
+
+        .signature { margin-top: 20px; text-align: right; font-style: italic; color: var(--text-gold); opacity: 0; transition: opacity 1s; }
+        .music-control { margin-top: 20px; font-size: 12px; color: var(--text-gold); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(212, 175, 55, 0.2); padding: 5px 15px; border-radius: 20px; }
+        .music-icon { width: 18px; height: 18px; fill: var(--text-gold); }
+        .fade-in { animation: fadeIn 1s forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <canvas id="star-canvas"></canvas>
+    <canvas id="fireworks-canvas"></canvas>
+
+    <div class="card" id="intro-card">
+        <h1>Happy New Year</h1>
+        <p class="subtitle">There is a message for you.</p>
+        <button class="btn-open" onclick="openMessage()">Open to Read</button>
+    </div>
+
+    <div class="card" id="message-card" style="display: none;">
+        <h1 style="font-size: 24px;">To You, 2026</h1>
+        <div class="message-container" id="msg-content">
+            <p id="typewriter" class="typing-text"></p>
+            
+            <div class="photo-frame" id="final-photo">
+              <img src="" ...>
+            </div>
+
+            <p class="signature" id="signature">- จากคนที่ยังหวังดีเสมอ</p>
+        </div>
+        
+        <div class="music-control" onclick="toggleMusic()">
+            <svg class="music-icon" viewBox="0 0 24 24">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+            </svg>
+            <span id="music-text">Music is Playing...</span>
+        </div>
+    </div> 
+    
+   <audio id="bg-music" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        const messageText = `หวัดดีพี่ตัวเล็ก...
+Happy New Year 2026 นะ
+
+ถึงเราจะไม่ได้คุยกันเหมือนเดิมแล้ว
+แต่ในวาระปีใหม่นี้ เราก็ยังอยากส่งความปรารถนาดีให้พี่ayuนะ
+
+ขอบคุณสำหรับช่วงเวลาที่ผ่านมา ดีใจที่เคยได้รู้จักพี่ayu
+ขอให้ปีนี้ใจดีกับพี่ayuมากๆ ขอให้พี่ตัวเล็กยิ้มเยอะๆ
+สุขภาพแข็งแรง และเจอความรักที่ดีในแบบที่พี่ayuต้องการนะ
+อย่าลืมนะเลี้ยงโรตีด้วยย เดียวเลี้ยงน้ำอยากได้ขอให้บอก
+ผมตั้งใจทำให้พี่เลยนะทำตั้งสองวันเต็มเลยนะ ถ้าไม่เป็นการรบกวน
+ฝากข้อความจากใจของผมและคำอวยพรให้พี่ได้รับรู้ด้วยนะด้วยๆๆๆๆๆๆๆๆๆๆๆ
+ผมยังรักและรุ้สึกกับพี่เหมือนวันแรกที่เราคุยกันวันแรกที่เราเจอหน้ากัน
+และความรุ้สึกนั้นยังมีมาโดยตลอดจนถึงทุกวันนี้
+โชคดีปีใหม่นะครับพี่ตัวเล็ก
+
+โชคดีนะจุ๊บๆ`;
+
+        // --- Star Background ---
+        const starCanvas = document.getElementById('star-canvas');
+        const sCtx = starCanvas.getContext('2d');
+        let stars = [];
+        function resizeStars() { starCanvas.width = window.innerWidth; starCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeStars);
+        resizeStars();
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * starCanvas.width;
+                this.y = Math.random() * starCanvas.height;
+                this.size = Math.random() * 2;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random();
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY;
+                if (this.x < 0 || this.x > starCanvas.width) this.x = Math.random() * starCanvas.width;
+                if (this.y < 0 || this.y > starCanvas.height) this.y = Math.random() * starCanvas.height;
+            }
+            draw() { sCtx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`; sCtx.beginPath(); sCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2); sCtx.fill(); }
+        }
+        for(let i=0; i<150; i++) stars.push(new Star());
+        function animateStars() { sCtx.clearRect(0,0, starCanvas.width, starCanvas.height); stars.forEach(s => { s.update(); s.draw(); }); requestAnimationFrame(animateStars); }
+        animateStars();
+
+        // --- Fireworks Logic ---
+        const fwCanvas = document.getElementById('fireworks-canvas');
+        const fCtx = fwCanvas.getContext('2d');
+        let particles = [];
+        function resizeFw() { fwCanvas.width = window.innerWidth; fwCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeFw);
+        resizeFw();
+
+        function createFirework(x, y) {
+            const count = 60;
+            const colors = ['#d4af37', '#f3e5ab', '#ffffff', '#ff4d4d', '#00e5ff'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    dx: (Math.random() - 0.5) * 10,
+                    dy: (Math.random() - 0.5) * 10,
+                    size: Math.random() * 3,
+                    color: color,
+                    life: 100
+                });
+            }
+        }
+
+        function animateFireworks() {
+            fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.dx; p.y += p.dy; p.dy += 0.1; p.life -= 1.5;
+                fCtx.fillStyle = p.color;
+                fCtx.globalAlpha = p.life / 100;
+                fCtx.beginPath(); fCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); fCtx.fill();
+                if (p.life <= 0) particles.splice(i, 1);
+            });
+            requestAnimationFrame(animateFireworks);
+        }
+        animateFireworks();
+
+        // --- Message & Music Control ---
+        const audio = document.getElementById("bg-music");
+        let isPlaying = false;
+        let charIndex = 0;
+
+        function openMessage() {
+            document.getElementById('intro-card').style.display = 'none';
+            document.getElementById('message-card').style.display = 'block';
+            document.getElementById('message-card').classList.add('fade-in');
+            document.getElementById('msg-content').style.display = 'block';
+
+            audio.play().then(() => {
+                isPlaying = true;
+                document.getElementById("music-text").innerText = "Pause Music";
+            }).catch(e => console.log("Audio blocked"));
+
+            setTimeout(typeWriter, 500);
+        }
+
+        function typeWriter() {
+            if (charIndex < messageText.length) {
+                document.getElementById("typewriter").innerHTML += messageText.charAt(charIndex);
+                charIndex++;
+                // สุ่มจุดพลุตอนพิมพ์
+                if(charIndex % 30 === 0) createFirework(Math.random()*fwCanvas.width, Math.random()*fwCanvas.height/2);
+                setTimeout(typeWriter, 40);
+            } else {
+                // จบประโยค: จุดพลุชุดใหญ่และโชว์รูป
+                for(let i=0; i<6; i++) {
+                    setTimeout(() => createFirework(Math.random()*fwCanvas.width, fwCanvas.height/3), i * 400);
+                }
+                const photo = document.getElementById("final-photo");
+                photo.style.opacity = "1";
+                photo.style.transform = "scale(1)";
+                setTimeout(() => document.getElementById("signature").style.opacity = 1, 1500);
+            }
+        }
+
+        function toggleMusic() {
+            if (isPlaying) {
+                audio.pause();
+                document.getElementById("music-text").innerText = "Play Music";
+            } else {
+                audio.play();
+                document.getElementById("music-text").innerText = "Pause Music";
+            }
+            isPlaying = !isPlaying;
+        }
+    </script>
+</body>
+</html>
